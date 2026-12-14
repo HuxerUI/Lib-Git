@@ -592,8 +592,8 @@ Task<void> AttachRepository(std::shared_ptr<Workspace> workspace, git::Repositor
     Changed(revision);
     co_return;
   }
-  const auto directory = info.Value().git_directory;
-  const auto checkout = info.Value().work_directory.value_or(directory);
+  const auto directory = info->git_directory;
+  const auto checkout = info->work_directory.value_or(directory);
   const auto existing = std::ranges::find_if(workspace->tabs, [&](const auto& tab) {
     return tab->info && tab->info->git_directory == directory;
   });
@@ -707,7 +707,7 @@ Task<void> OpenSavedTab(std::shared_ptr<Workspace> workspace, std::shared_ptr<gi
       auto info = co_await handle.InspectAsync();
       if (info.Succeeded() && ContainsTab(*workspace, tab)) {
         const auto existing = std::ranges::find_if(workspace->tabs, [&](const auto& other) {
-          return other != tab && other->info && other->info->git_directory == info.Value().git_directory;
+          return other != tab && other->info && other->info->git_directory == info->git_directory;
         });
         if (existing != workspace->tabs.end()) {
           const auto duplicate = *existing;
@@ -1052,7 +1052,7 @@ Task<void> TrackTransfer(std::shared_ptr<Workspace> workspace, std::shared_ptr<T
     } else if constexpr (std::same_as<Outcome, git::CloneOutcome>) {
       if (result.repository) {
         const auto info = co_await result.repository->InspectAsync();
-        if (info.Succeeded()) target = git_preview::CredentialTarget{info.Value().git_directory, "origin", credential->endpoint};
+        if (info.Succeeded()) target = git_preview::CredentialTarget{info->git_directory, "origin", credential->endpoint};
       }
     }
     const auto saved = co_await RunWorker([](PendingCredential value, std::optional<git_preview::CredentialTarget> binding) {
@@ -1112,7 +1112,7 @@ Task<void> CheckPush(std::shared_ptr<Workspace> workspace, std::shared_ptr<Tab> 
     tab->issue = request.remote;
     for (const auto& name : request.destinations) {
       const auto ref = std::ranges::find(result.Value(), name, &git::RefInfo::name);
-      const auto id = ref == result.Value().end() || !ref->target ? "absent" : ref->target->hex.substr(0, 12);
+      const auto id = ref == result->end() || !ref->target ? "absent" : ref->target->hex.substr(0, 12);
       tab->issue += " · " + ShortRef(name) + " " + id;
     }
     workspace->uncertain_pushes.erase(directory);
@@ -1855,7 +1855,7 @@ View CredentialBindingDialog(DialogContext dialog, std::shared_ptr<Workspace> wo
     tasks.Launch([=]() -> Task<void> {
       auto current = co_await RunWorker(git_preview::ReadCredentialBinding, target);
       if (current.Succeeded()) {
-        bound = current.Value().has_value();
+        bound = current->has_value();
         if (current.Value()) username = TextEditingValue::FromText(*current.Value());
       } else {
         issue = current.Error().message;
@@ -1957,10 +1957,10 @@ Task<void> ConfirmBranchDeletion(std::shared_ptr<Workspace> workspace, std::shar
   std::string message = branch.name + "\nTip " + branch.target.hex;
   if (head.target) {
     const auto compared = co_await tab->Repo().CompareReachabilityAsync(branch.target, *head.target);
-    if (!compared.Succeeded() || compared.Value().shallow) {
+    if (!compared.Succeeded() || compared->shallow) {
       message += "\nReachability could not be verified for the full history.";
-    } else if (compared.Value().ahead) {
-      message += "\n" + std::to_string(compared.Value().ahead) + " commit(s) absent from " + HeadLabel(head) + ".";
+    } else if (compared->ahead) {
+      message += "\n" + std::to_string(compared->ahead) + " commit(s) absent from " + HeadLabel(head) + ".";
     }
   }
   if (CurrentTab(*workspace) != tab || workspace->adding_repository || tab->busy || tab->operation) co_return;

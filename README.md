@@ -74,7 +74,7 @@ huxerui::Task<git::GitResult<git::StatusSnapshot>> ReadStatus(
   if (!opened.Succeeded()) {
     co_return git::GitResult<git::StatusSnapshot>::Failure(opened.Error());
   }
-  co_return co_await opened.Value().StatusAsync();
+  co_return co_await opened->StatusAsync();
 }
 ```
 

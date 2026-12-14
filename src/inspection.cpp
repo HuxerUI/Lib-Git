@@ -70,7 +70,7 @@ Task<GitResult<HistoryPage>> NextHistoryPage(std::shared_ptr<HistoryState> state
     // The worker keeps a page until its waiting coroutine actually resumes.
     std::scoped_lock lock(state->mutex);
     auto& commits = state->pending.commits;
-    commits.erase(commits.begin(), commits.begin() + result.Value().commits.size());
+    commits.erase(commits.begin(), commits.begin() + result->commits.size());
   }
   co_return result;
 }
