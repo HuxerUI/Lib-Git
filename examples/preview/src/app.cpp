@@ -251,14 +251,14 @@ void ReadDecorations(Tab& tab) {
   for (const auto& branch : tab.branches) {
     auto& labels = tab.decorations[branch.target.hex];
     if (branch.is_head) {
-      labels.insert(labels.begin(), ShortRef(branch.name));
+      labels.insert(labels.begin(), branch.name);
     } else {
-      labels.push_back(ShortRef(branch.name));
+      labels.push_back(branch.name);
     }
   }
   for (const auto& tag : tab.tags) {
     const auto& target = tag.peeled ? tag.peeled : tag.target;
-    if (target) tab.decorations[target->hex].push_back(ShortRef(tag.name));
+    if (target) tab.decorations[target->hex].push_back(tag.name);
   }
 }
 
@@ -1448,7 +1448,7 @@ View GraphGraphic(std::shared_ptr<Tab> tab, std::size_t index, float width, bool
     };
     const auto color = [&](std::size_t lane) { return colors[lane % std::size(colors)]; };
     const float middle = size.height / 2;
-    const StrokeStyle stroke{.width = 1.5F};
+    const StrokeStyle stroke{.width = 2.0F};
     const auto edge = [&](float from, float from_y, float to, float to_y, Color tint) {
       if (from == to) {
         paint.DrawLine({from, from_y}, {to, to_y}, tint, stroke);
@@ -1467,7 +1467,7 @@ View GraphGraphic(std::shared_ptr<Tab> tab, std::size_t index, float width, bool
     for (auto parent : row.parents) {
       edge(center, middle, x(parent), size.height, color(row.lane));
     }
-    paint.DrawCircle({center, middle}, 4.5F, color(row.lane));
+    paint.DrawCircle({center, middle}, selected ? 5.5F : 4.5F, color(row.lane));
     if (!selected) paint.DrawCircle({center, middle}, 2.2F, kSurface);
   }).With(Frame{.width = width, .height = kHistoryRowHeight});
 }
@@ -1600,10 +1600,15 @@ View HistoryPane(std::shared_ptr<Tab> tab, TaskScope tasks, Revision revision, b
             if (auto labels = tab->decorations.find(commit.id.hex);
                 labels != tab->decorations.end() && !labels->second.empty()) {
               const auto count = labels->second.size();
+              const auto& ref = labels->second.front();
+              const bool tag = ref.starts_with("refs/tags/");
+              const bool head = tab->info->head.reference == ref;
+              const auto ink = tag ? kWarning : head ? kPositive : kAccent;
+              const auto fill = tag ? kWarningSurface : head ? kAdded : kSelection;
               refs = Row {
-                SingleLine(labels->second.front(), kAccent, 10.0F, FontWeight::SemiBold)
+                SingleLine(ShortRef(ref), ink, 10.5F, FontWeight::SemiBold)
                     .With(Frame{.max_width = compact ? 54.0F : 85.0F}, Padding(EdgeInsets::Symmetric(5.0F, 3.0F)),
-                          Background(kSelection), CornerRadius(4.0F)),
+                          Background(fill), CornerRadius(4.0F), Tooltip(ref)),
                 count > 1 && detailed ? CodeLabel("+" + std::to_string(count - 1)) : View{},
               }.With(Spacing(3.0F), CrossAlign(CrossAxisAlignment::Center));
             }
@@ -2444,7 +2449,8 @@ View PatchPane(std::shared_ptr<Tab> tab, TaskScope tasks, Revision revision, boo
     stageable ? Divider() : View{},
     stageable ? Row {
       SingleLine(tab->selected_lines.empty() ? "Select changed lines to apply individually."
-                                            : std::to_string(tab->selected_lines.size()) + " selected lines",
+                 : tab->selected_lines.size() == 1 ? "1 selected line"
+                 : std::to_string(tab->selected_lines.size()) + " selected lines",
                  kMuted, 11.0F).With(Grow()),
       ReviewButton(staged ? "Unstage selected" : "Stage selected",
                    [=] { tasks.Launch(ApplyEdits(tab, revision, review, std::nullopt)); },
@@ -3163,12 +3169,16 @@ View RepositoryToolbar(std::shared_ptr<Workspace> workspace, std::shared_ptr<Tab
       });
     }, can_push).Key("sync-push"),
   }.With(Spacing(5.0F), CrossAlign(CrossAxisAlignment::Center));
-  const auto path = tab->info->work_directory.value_or(tab->info->git_directory).Path();
+  const auto folder = tab->info->work_directory.value_or(tab->info->git_directory);
+  const auto path = folder.Path();
+  const auto parent = folder.Parent();
+  const auto display_path = path.size() > 40 && parent && !parent->Name().empty()
+      ? "…/" + parent->Name() + "/" + folder.Name() : path;
   auto location = Row {
     RepositoryGlyph(35.0F),
     Column {
       SingleLine(tab->name, kText, 15.0F, FontWeight::SemiBold),
-      !compact ? CodeLabel(path, kMuted, 10.0F).With(Tooltip(path)) : View{},
+      !compact ? CodeLabel(display_path, kMuted, 11.0F).With(Tooltip(path)) : View{},
     }.With(Spacing(1.0F), Frame{.max_width = 270.0F}),
     Divider(Axis::Vertical).With(Frame{.height = 27.0F}),
     Glyph(WorkspaceIcon::Branch),

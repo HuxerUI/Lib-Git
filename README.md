@@ -4,6 +4,15 @@ Lib-Git is a coroutine-friendly Git library for [HuxerUI](https://github.com/Hux
 
 Link **`HuxerUI::Git`**, include **`<huxerui/git.h>`**, and use the **`huxerui::git`** namespace. [Public API](include/huxerui/git.h)
 
+## Showcase
+
+![The Git preview follows two commits in the history graph, stages selected CSS lines and shows the staged changes in a unified diff.](docs/showcase/history-and-staging.webp)
+
+Select a commit in the [Git preview](examples/preview) to compare revisions side by side.
+In **Changes**, select individual lines and choose **Stage selected**.
+Here, only `padding` and `gap` appear in the staged file’s **Unified** diff.
+The corner radius and font weight stay unstaged.
+
 ## Capabilities
 
 | Area | Public API |
