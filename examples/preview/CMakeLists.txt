@@ -58,6 +58,9 @@ huxerui_configure_project_app(example_git)
 if (APPLE AND NOT IOS AND NOT HUXERUI_LIBRARY_GRAPH_ONLY)
     target_link_libraries(example_git PRIVATE "-framework Security")
 endif ()
+if (MSVC AND NOT HUXERUI_LIBRARY_GRAPH_ONLY)
+    target_compile_options(example_git PRIVATE /bigobj)
+endif ()
 
 huxerui_use_library(example_git
         TARGET HuxerUI::Git

@@ -1152,20 +1152,25 @@ Indication HoverFeedback() {
 
 ButtonStyle WorkspaceButtonStyle(bool primary = false) {
   return {
-      .background = primary ? kAccent : kToolbar,
+      .normal = {
+          .background = primary ? kAccent : kToolbar,
+          .foreground = primary ? Color::White() : kText,
+          .corner_radii = CornerRadii{6.0F},
+      },
+      .disabled = {
+          .background = kWindow,
+          .foreground = Color::Rgb(126, 138, 154),
+      },
       .label_style = TextStyle{Font::System(12.0F).WithWeight(FontWeight::SemiBold),
                                primary ? Color::White() : kText},
-      .disabled_background = kWindow,
-      .disabled_label = Color::Rgb(126, 138, 154),
       .padding = EdgeInsets::Symmetric(11.0F, 6.0F),
       .minimum_height = 30.0F,
-      .corner_radii = CornerRadii{6.0F},
       .indication = HoverFeedback(),
   };
 }
 
 ThemeDefinition WorkspaceTheme() {
-  auto theme = FlatLightThemeSpec();
+  auto theme = HuxerLightThemeSpec();
   theme.colors.primary = kAccent;
   theme.colors.on_primary = Color::White();
   theme.colors.primary_container = kSelection;
@@ -1185,11 +1190,11 @@ ThemeDefinition WorkspaceTheme() {
   theme.shapes.small = 6.0F;
   theme.shapes.medium = 9.0F;
   theme.interactions.focus_ring = FocusRing{kAccent, 2.0F, 0.0F};
-  auto definition = FlatThemeDefinition(theme);
+  auto definition = HuxerThemeDefinition(theme);
   definition.Set(WorkspaceButtonStyle());
   definition.Set(DividerStyle{.color = kBorder, .thickness = 1.0F});
   auto menu = MenuStyle::Default();
-  menu.background = kSurface;
+  menu.surface.background = kSurface;
   menu.foreground = kText;
   menu.minimum_width = 246.0F;
   menu.minimum_item_height = 29.0F;
@@ -1209,12 +1214,12 @@ ThemeDefinition WorkspaceTheme() {
   dialog.positive_action_background = kAccent;
   definition.Set(dialog);
   definition.Set(SegmentedButtonStyle{
-      .background = kToolbar, .selected_background = kSurface,
+      .corner_radii = CornerRadii{6.0F}, .background = kToolbar, .selected_background = kSurface,
       .label_style = TextStyle{Font::System(10.5F).WithWeight(FontWeight::SemiBold), kMuted},
       .selected_label = kAccent, .border = Border{kBorder, 1.0F},
       .selected_border = Border{Color::Rgb(193, 208, 241), 1.0F},
       .padding = EdgeInsets::Symmetric(8.0F, 3.0F), .minimum_segment_width = 48.0F,
-      .minimum_height = 26.0F, .corner_radii = CornerRadii{6.0F}, .indication = HoverFeedback(),
+      .minimum_height = 26.0F, .indication = HoverFeedback(),
   });
   return definition;
 }
@@ -1312,14 +1317,15 @@ View PrimaryAction(std::string label, std::function<void()> on_click, bool enabl
 /// @param selected Whether the action represents the current comparison parent.
 ButtonStyle ReviewButtonStyle(bool primary = false, bool selected = false) {
   auto style = WorkspaceButtonStyle(primary);
-  style.background = primary ? kAccent : selected ? kSelection : kSurface;
+  style.normal.background = primary ? kAccent : selected ? kSelection : kSurface;
+  style.normal.foreground = primary ? Color::White() : selected ? kAccent : kText;
   style.label_style = TextStyle{Font::System(11.0F).WithWeight(FontWeight::SemiBold),
                                primary ? Color::White() : selected ? kAccent : kText};
-  style.disabled_background = primary ? Color::Rgb(222, 232, 252) : kToolbar;
-  style.disabled_label = primary ? Color::Rgb(74, 102, 164) : kMuted;
+  style.disabled.background = primary ? Color::Rgb(222, 232, 252) : kToolbar;
+  style.disabled.foreground = primary ? Color::Rgb(74, 102, 164) : kMuted;
   style.padding = EdgeInsets::Symmetric(8.0F, 3.0F);
   style.minimum_height = 24.0F;
-  style.corner_radii = CornerRadii{5.0F};
+  style.normal.corner_radii = CornerRadii{5.0F};
   return style;
 }
 
@@ -1342,7 +1348,7 @@ View ReviewButton(std::string label, std::function<void()> action, bool enabled 
 /// @param font_size Size of the input and placeholder text.
 ThemeDefinition ReviewFieldStyle(Color fill, float height, EdgeInsets padding, float font_size) {
   auto field = TextFieldStyle::Default();
-  field.show_label = false;
+  field.label_placement = TextFieldLabelPlacement::Hidden;
   field.text_style = TextStyle{Font::System(font_size), kText};
   field.placeholder_style = TextStyle{Font::System(font_size), kMuted};
   field.padding = padding;
