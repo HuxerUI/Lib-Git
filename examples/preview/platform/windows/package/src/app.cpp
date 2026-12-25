@@ -45,7 +45,7 @@ View InstallerBadge(const ThemeSpec& theme) {
   }).With(
       Frame{.width = 44.0F, .height = 44.0F},
       Background(tile),
-      Border{.color = ring},
+      Border{ring},
       CornerRadius(12.0F)
   );
 }

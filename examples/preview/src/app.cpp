@@ -1299,7 +1299,7 @@ View ToolbarAction(std::string label, WorkspaceIcon icon, std::function<void()> 
     Glyph(icon, color),
     SingleLine(label, color, 12.0F, FontWeight::SemiBold),
   }.With(Frame{.height = 32.0F}, Padding(EdgeInsets::Symmetric(9.0F, 0.0F)), Spacing(6.0F),
-         Background(kSurface), Border{.color = enabled ? kBorder : kToolbar}, CornerRadius(6.0F),
+         Background(kSurface), Border{enabled ? kBorder : kToolbar}, CornerRadius(6.0F),
          CrossAlign(CrossAxisAlignment::Center), HoverFeedback(), Enabled(enabled), Focusable(true),
          Semantics{.role = SemanticRole::Button, .label = label}).OnClick(std::move(action));
 }
@@ -1338,7 +1338,7 @@ View ReviewButton(std::string label, std::function<void()> action, bool enabled 
   ThemeDefinition style;
   style.Set(ReviewButtonStyle(primary));
   return Theme(style, Button(std::move(label)).OnClick(std::move(action))
-      .With(Enabled(enabled), CornerRadius(5.0F), Border{.color = primary && enabled ? kAccent : kBorder}));
+      .With(Enabled(enabled), CornerRadius(5.0F), Border{primary && enabled ? kAccent : kBorder}));
 }
 
 /// Styles an outlined field while retaining its label for accessibility.
@@ -1554,7 +1554,7 @@ View HistoryPane(std::shared_ptr<Tab> tab, TaskScope tasks, Revision revision, b
         Spacer(),
         CodeLabel(std::string(kRevisionShortcut), kMuted, 9.0F)
             .With(Padding(EdgeInsets::Symmetric(4.0F, 2.0F)), Background(kSurface), CornerRadius(3.0F),
-                  Border{.color = kBorder}),
+                  Border{kBorder}),
       }.With(Frame{.width = search_width, .height = search_height}, Padding(EdgeInsets::Symmetric(7.0F, 0.0F)),
              CrossAlign(CrossAxisAlignment::Center)),
     }.With(Frame{.width = search_width, .height = search_height}).Key("revision-search");
@@ -1921,7 +1921,7 @@ View CredentialBindingDialog(DialogContext dialog, std::shared_ptr<Workspace> wo
       PrimaryAction("Save binding", [=] { save(false); }, !busy && !name.text.empty()),
     }.With(Spacing(6.0F)),
   }.With(Frame{.width = 420.0F}, Padding(18.0F), Spacing(10.0F), CrossAlign(CrossAxisAlignment::Stretch),
-         Background(kSurface), CornerRadius(10.0F), Border{.color = kBorder},
+         Background(kSurface), CornerRadius(10.0F), Border{kBorder},
          Shadow{.color = Color::Rgb(20, 31, 52, 0.20F), .offset = {0.0F, 5.0F}, .blur_radius = 22.0F});
 }
 
@@ -2396,7 +2396,7 @@ View PatchPane(std::shared_ptr<Tab> tab, TaskScope tasks, Revision revision, boo
                                10.5F, FontWeight::SemiBold)
             .VerticalAlign(TextVerticalAlign::Center)
             .With(Frame{.height = 20.0F}, Padding(EdgeInsets::Symmetric(7.0F, 0.0F)),
-                  Background(kSurface), CornerRadius(4.0F), Border{.color = kBorder}, LayoutPriority(1.0F),
+                  Background(kSurface), CornerRadius(4.0F), Border{kBorder}, LayoutPriority(1.0F),
                   HoverFeedback(), Focusable(true), Enabled(!tab->busy),
                   Semantics{.role = SemanticRole::Button})
             .OnClick([=, id = hunk.id] { tasks.Launch(ApplyEdits(tab, revision, review, id)); })
@@ -2546,7 +2546,7 @@ View CommitInspector(std::shared_ptr<Tab> tab, TaskScope tasks, Revision revisio
     parents.push_back(Theme(style, Button(id.hex.substr(0, 8))
         .With(Semantics{.label = "Compare with parent " + id.hex.substr(0, 8),
                         .selected = active},
-              CornerRadius(5.0F), Border{.color = active ? Color::Rgb(193, 208, 241) : kBorder})
+              CornerRadius(5.0F), Border{active ? Color::Rgb(193, 208, 241) : kBorder})
         .OnClick([=] { tasks.Launch(BrowseCommit(tab, selected, revision, i)); }).Key(id.hex + std::to_string(i))));
   }
   auto metadata = Column {
@@ -2980,7 +2980,7 @@ View RepositoryTabs(std::shared_ptr<Workspace> workspace, std::shared_ptr<git::G
               Semantics{.role = SemanticRole::Button, .label = "Close " + tab->name})
           .OnClick([=] { CloseTab(workspace, tab, service, dialogs, tasks, revision); }),
     }.With(Padding(EdgeInsets::Symmetric(3.0F, 0.0F)), CornerRadius(6.0F),
-           Border{.color = selected ? kBorder : kToolbar},
+           Border{selected ? kBorder : kToolbar},
            Background(selected ? kSurface : kToolbar), CrossAlign(CrossAxisAlignment::Center))
         .Key(tab->location.id.empty() ? tab->info->git_directory.Path() : tab->location.id));
   }
@@ -3107,7 +3107,7 @@ View OpenRepositoryPane(std::shared_ptr<Workspace> workspace, std::shared_ptr<gi
       }),
     }.With(Spacing(6.0F), CrossAlign(CrossAxisAlignment::Center)) : View{},
     recents.empty() ? View{} : Column(std::move(recents))
-        .With(Background(kSurface), Border{.color = kBorder}, CornerRadius(8.0F), ClipChildren(),
+        .With(Background(kSurface), Border{kBorder}, CornerRadius(8.0F), ClipChildren(),
               CrossAlign(CrossAxisAlignment::Stretch)),
     Flow {
       open && workspace->relocate.empty() ? Button("Initialize a repository…")

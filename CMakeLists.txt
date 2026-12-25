@@ -128,9 +128,12 @@ function(huxerui_git_add_libgit2)
         set(USE_HTTPS mbedTLS)
         set(GIT_BUNDLED_MBEDTLS TRUE)
     endif ()
+    # Use the ZIP archive (UTF-8 flag set) rather than the USTAR tarball, whose non-ASCII
+    # test fixture path fails CMake/libarchive extraction on non-UTF-8 Windows code pages.
     FetchContent_Declare(libgit2
-            URL "https://codeload.github.com/libgit2/libgit2/tar.gz/refs/tags/v1.9.7"
-            URL_HASH SHA256=1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7
+            URL "https://codeload.github.com/libgit2/libgit2/zip/refs/tags/v1.9.7"
+            URL_HASH SHA256=46e64031723bd13b202af96da8b5ff34134f983c656c049f5613c6a46f4b8187
+            DOWNLOAD_NAME "libgit2-1.9.7.zip"
     )
     FetchContent_MakeAvailable(libgit2)
     if (GIT_BUNDLED_MBEDTLS)
@@ -171,6 +174,9 @@ if (HUXERUI_GIT_BUILD_TESTS)
                                "$<TARGET_PROPERTY:libgit2,INTERFACE_INCLUDE_DIRECTORIES>")
     if (APPLE)
         target_link_libraries(huxerui_git_repository_test PRIVATE "-framework Security")
+    endif ()
+    if (MSVC)
+        target_compile_options(huxerui_git_repository_test PRIVATE /utf-8 /bigobj)
     endif ()
     if (TARGET HuxerUI::huxerui_static)
         set(HUXERUI_GIT_TEST_CORE HuxerUI::huxerui_static)

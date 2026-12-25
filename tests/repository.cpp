@@ -90,7 +90,12 @@ std::string Quoted(std::string_view text) {
 bool TryRunGit(const fs::path& directory, std::string_view command) {
   const auto invocation = Quoted(GIT_TEST_EXECUTABLE) + " -C " + Quoted(directory.string()) + " " +
                           std::string(command);
+#ifdef _WIN32
+  // cmd.exe /c strips the outer quotes when multiple quoted tokens are present.
+  return std::system(("\"" + invocation + "\"").c_str()) == 0;
+#else
   return std::system(invocation.c_str()) == 0;
+#endif
 }
 
 void RunGit(const fs::path& directory, std::string_view command) {
@@ -107,6 +112,18 @@ std::string Read(const fs::path& path) {
   std::ifstream input(path, std::ios::binary);
   Require(input.good(), "Read fixture file");
   return std::string(std::istreambuf_iterator<char>(input), {});
+}
+
+std::string NormalizeLineEndings(std::string text) {
+  std::string result;
+  result.reserve(text.size());
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n') {
+      continue;
+    }
+    result.push_back(text[i]);
+  }
+  return result;
 }
 
 struct Fixture {
@@ -354,7 +371,8 @@ Task<void> Verify(Fixture& fixture) {
     const auto cloned = co_await clone.WaitAsync();
     Succeeded(cloned.report);
     Require(cloned.repository.has_value(), "Clone must return an open repository");
-    Require(Read(fixture.root / "clone" / "notes.txt") == Fixture::Text("new edit"), "Clone must check out the branch");
+    Require(NormalizeLineEndings(Read(fixture.root / "clone" / "notes.txt")) == Fixture::Text("new edit"),
+            "Clone must check out the branch");
     const auto first_wait = co_await clone.WaitAsync();
     Require(first_wait.report.Succeeded(), "A second wait observes the same result");
     const auto clone_info = Value(co_await cloned.repository->InspectAsync());
@@ -599,6 +617,7 @@ void VerifyPreview(const fs::path& repository, Fixture* fixture = nullptr) {
   RunGit(conflict_repo, "config user.name " + Quoted("Preview Tests"));
   RunGit(conflict_repo, "config user.email preview@example.test");
   RunGit(conflict_repo, "config commit.gpgsign false");
+  RunGit(conflict_repo, "config core.autocrlf false");
   Write(conflict_repo / "review.txt", "base\n");
   RunGit(conflict_repo, "add review.txt");
   RunGit(conflict_repo, "commit -m base");
@@ -636,7 +655,7 @@ void VerifyPreview(const fs::path& repository, Fixture* fixture = nullptr) {
   Require(ui.Find(testing::UiSelector::Text("3 commits loaded")).Exists(),
           "Secondary click must leave the history filter unchanged");
   ui.PressKey(Key::Escape);
-  ui.Pump(250ms);
+  ui.PumpUntil([&] { return !menu_merge.Exists(); });
   topic.Tap(mouse);
   wait(ui.Find(testing::UiSelector::Text("2 commits loaded")), "The branch filter did not show its history");
   wait(ui.Find(testing::UiSelector::Key("unified:review.txt")), "The filtered branch must finish its review");
