@@ -43,8 +43,5 @@ int main() {
             return 1;
         }
     }
-    return huxerui::rules::configure({
-        .resources = "resources",
-        .resource_namespace = "huxerui_git",
-    }) ? 0 : 1;
+    return huxerui::rules::configure() ? 0 : 1;
 }
